@@ -1,0 +1,35 @@
+# docker/Dockerfile.base
+#
+# The one base image every pack builds on. Chalkbox's engine spins
+# containers FROM this image (chalkbox-base). A pack can override it
+# with `base_image:` in pack.yaml, but the three shipped packs all use
+# this one.
+#
+# No student user is baked in. The engine creates student_<name> at
+# `start` time so the same image serves every student and every demo.
+#
+# Build:
+#   ./docker/build-base.sh        (run from the repo root)
+# or:
+#   docker build -f docker/Dockerfile.base -t chalkbox-base .
+
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Common userland shared by linux-basics, networking-basics and
+# os-process-management. Kept deliberately small... this is the whole
+# weight of the image on top of ubuntu:24.04.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        sudo \
+        nano vim-tiny less tree file \
+        procps psmisc \
+        iproute2 iputils-ping dnsutils netcat-openbsd tcpdump curl net-tools \
+        iptables \
+    && rm -rf /var/lib/apt/lists/*
+
+# vim-tiny installs as `vim.tiny`; give students a plain `vi`/`vim`.
+RUN update-alternatives --install /usr/bin/vim vim /usr/bin/vim.tiny 1 || true
+
+WORKDIR /root
+CMD ["/bin/bash"]
